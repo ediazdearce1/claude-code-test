@@ -125,7 +125,13 @@ const PUPS = [
   { name: "Zuma",     slug: "zuma",     color: "#fb8c00", ear: "#ef6c00" },
   { name: "Everest",  slug: "everest",  color: "#26c6da", ear: "#00838f" },
   { name: "Ryder",    slug: "ryder",    color: "#8e24aa", ear: "#5e1370" },
+  { name: "Liberty",  slug: "liberty",  color: "#ff5c8a", ear: "#c2185b" },
 ];
+
+/* How many pups go on the board each game (8 pups = 16 cards = 4x4).
+   Each new game randomly picks this many from the full list above, so
+   the assortment changes every time. */
+const BOARD_COUNT = 8;
 
 const EXTS = ["png", "jpg", "jpeg", "webp", "gif", "PNG", "JPG", "JPEG"];
 const STORE_KEY = "rioPupPics";
@@ -142,7 +148,7 @@ const winEl = document.getElementById("win");
 const hintEl = document.getElementById("hint");
 
 let deck = [], flipped = [], lock = false, matches = 0, tries = 0;
-totalEl.textContent = PUPS.length;
+totalEl.textContent = BOARD_COUNT;
 
 function fallbackSVG(p) {
   return `
@@ -190,7 +196,8 @@ function shuffle(a) {
 }
 
 function newGame() {
-  deck = shuffle([...PUPS, ...PUPS].map((p, i) => ({ ...p, id: i })));
+  const chosen = shuffle(PUPS.slice()).slice(0, BOARD_COUNT);
+  deck = shuffle([...chosen, ...chosen].map((p, i) => ({ ...p, id: i })));
   flipped = []; lock = false; matches = 0; tries = 0;
   matchesEl.textContent = 0;
   triesEl.textContent = 0;
@@ -238,7 +245,7 @@ function flip(card) {
         flipped = []; lock = false;
         matches++;
         matchesEl.textContent = matches;
-        if (matches === PUPS.length) win();
+        if (matches === BOARD_COUNT) win();
       }, 550);
     } else {
       setTimeout(() => {
