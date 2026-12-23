@@ -20,10 +20,17 @@ python3 hello.py
 
 Open `splash-squad/index.html` in any modern browser. One file, no install, works offline.
 
-Domino the rescue Dalmatian soaks watermelon-stealing pterodactyls with his water cannons.
+Five original pups protect the picnic from watermelon-stealing pterodactyls. Switch any time:
+
+1. Domino: water cannons, fast spray
+2. Waffles: pancakes that bounce from dino to dino
+3. Comet: shooting stars that chase the dinos
+4. Clover: flower bombs that hit everyone nearby
+5. Fizz: giant bubbles that float through several dinos
 
 - Mouse or touch: point and hold to spray
 - Space: hold to spray with automatic aim (best for little kids)
 - Arrow keys or A/D: move
+- 1 to 5, or tap a portrait: switch pups
 - P or Esc: pause, M: sound, F: full screen
 - Little Pup mode cannot be lost. Big Pup mode ends if every melon is stolen.
