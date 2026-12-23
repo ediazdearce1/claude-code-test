@@ -20,7 +20,7 @@ python3 hello.py
 
 Open `picnic-panic/index.html` in any modern browser. One file, no install, works offline.
 
-Six original pups protect the picnic from watermelon-stealing pterodactyls. Switch any time:
+Six original pups protect the picnic from watermelon-stealing pterodactyls. Hit dinos turn into fish and splash down. Switch any time:
 
 1. Domino: water cannons, fast spray
 2. Waffles: pancakes that bounce from dino to dino

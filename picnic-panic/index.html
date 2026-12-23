@@ -66,6 +66,7 @@ const sfx = {
     else if (k === 'bubble') tone(240, 620, 0.17, 'sine', 0.16);
   },
   soaked() { tone(300, 1100, 0.22, 'sine', 0.3); [0, 1, 2].forEach(i => tone(900 + i * 130, 700, 0.09, 'triangle', 0.13, 0.15 + i * 0.1)); },
+  plop() { tone(520, 130, 0.16, 'sine', 0.26); tone(200, 480, 0.1, 'sine', 0.14, 0.12); },
   steal() { tone(700, 250, 0.35, 'square', 0.07); },
   power() { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.18, 'triangle', 0.22, i * 0.08)); },
   save() { tone(500, 1000, 0.15, 'triangle', 0.22); },
@@ -195,7 +196,7 @@ function aimAt(tx, ty, vx = 0, vy = 0) {
 function nearestDino(px, py, max) {
   let best = null, bd = max;
   for (const d of G.dinos) {
-    if (d.st === 'bubble' || d.x < 10 || d.x > W - 10) continue;
+    if (d.st === 'fish' || d.x < 10 || d.x > W - 10) continue;
     let dd = Math.hypot(d.x - px, d.y - py) - d.r;
     if (max > 1000 && d.melon) dd -= 400; // auto-aim goes after thieves first
     if (dd < bd) { bd = dd; best = d; }
@@ -251,7 +252,7 @@ function update(dt) {
     if (p.w.shot === 'net') p.r = Math.min(p.r + 50 * dt, p.mega ? 75 : 46);
     p.x += p.vx * dt; p.y += p.vy * dt;
     for (const d of G.dinos) {
-      if (d.st === 'bubble' || p.hits.includes(d) || Math.hypot(p.x - d.x, p.y - d.y) > d.r * 1.15 + p.r) continue;
+      if (d.st === 'fish' || p.hits.includes(d) || Math.hypot(p.x - d.x, p.y - d.y) > d.r * 1.15 + p.r) continue;
       hitDino(p, d);
       if (p.dead) break;
     }
@@ -302,7 +303,7 @@ function useGadget() {
   else if (shot === 'bubble') G.shield = 9;
   else if (shot === 'pancake') {
     for (let i = 0; i < 18; i++) { const a = -Math.PI + 0.15 + i * (Math.PI - 0.3) / 17; addShot(pup(), hero.x, GROUND - 110, a, { bounces: 5 }); }
-  } else for (const d of G.dinos) if (d.st !== 'bubble') {
+  } else for (const d of G.dinos) if (d.st !== 'fish') {
     tangle(d, 4.5, shot === 'net' ? 'net' : 'vine');
     if (shot === 'net') hurt(d, { w: pup(), dmg: 8 });
   }
@@ -347,19 +348,19 @@ function hitDino(p, d) {
   hurt(d, p);
   if (p.w.shot === 'net') {
     const R = p.r + 60;
-    if (d.st !== 'bubble') tangle(d, 1.8, 'net');
-    for (const o of G.dinos) if (o !== d && o.st !== 'bubble' && Math.hypot(o.x - p.x, o.y - p.y) < R + o.r) { hurt(o, p); if (o.st !== 'bubble') tangle(o, 1.8, 'net'); }
+    if (d.st !== 'fish') tangle(d, 1.8, 'net');
+    for (const o of G.dinos) if (o !== d && o.st !== 'fish' && Math.hypot(o.x - p.x, o.y - p.y) < R + o.r) { hurt(o, p); if (o.st !== 'fish') tangle(o, 1.8, 'net'); }
   }
   if (p.w.shot === 'bubble') return; // keeps floating through
   if (p.w.shot === 'pancake' && p.bounces-- > 0) {
     let next = null, bd = 650;
-    for (const o of G.dinos) { const l = Math.hypot(o.x - p.x, o.y - p.y); if (o.st !== 'bubble' && !p.hits.includes(o) && l < bd) { bd = l; next = o; } }
+    for (const o of G.dinos) { const l = Math.hypot(o.x - p.x, o.y - p.y); if (o.st !== 'fish' && !p.hits.includes(o) && l < bd) { bd = l; next = o; } }
     if (next) { const a = Math.atan2(next.y - p.y, next.x - p.x); p.vx = Math.cos(a) * p.w.sp; p.vy = Math.sin(a) * p.w.sp - 40; return; }
   }
   if (p.w.blast) {
     const R = p.w.blast * (p.mega ? 1.5 : 1);
     G.blooms.push({ x: p.x, y: p.y, R, t: 0, col: pick(p.w.cols) });
-    for (const o of G.dinos) if (o !== d && o.st !== 'bubble' && Math.hypot(o.x - p.x, o.y - p.y) < R + o.r) hurt(o, p);
+    for (const o of G.dinos) if (o !== d && o.st !== 'fish' && Math.hypot(o.x - p.x, o.y - p.y) < R + o.r) hurt(o, p);
   }
   p.dead = true;
 }
@@ -371,9 +372,13 @@ function endGame(s) {
 function moveDino(d, dt) {
   const ox = d.x, oy = d.y;
   d.t += dt; d.hit = Math.max(0, d.hit - dt);
-  if (d.st === 'bubble') {
-    d.y -= 150 * dt; d.x += Math.sin(d.t * 3) * 40 * dt;
-    if (d.y < -d.r * 2.5) d.dead = true;
+  if (d.st === 'fish') {
+    d.vy += 620 * dt; d.y += d.vy * dt; d.x = clamp(d.x + d.vx * dt, d.r, W - d.r);
+    if (d.y > GROUND + 15) {
+      d.dead = true; sfx.plop();
+      burst(d.x, GROUND + 10, d.kind === 'boss' ? 60 : 16, PUPS[0].cols, d.kind === 'boss' ? 520 : 280);
+      if (d.kind === 'boss') G.shake = 12;
+    }
     return;
   }
   if (d.net > 0) {
@@ -411,7 +416,7 @@ function moveDino(d, dt) {
   if (dt > 0) { d.vx = (d.x - ox) / dt; d.vy = (d.y - oy) / dt; }
 }
 function soak(d, w) {
-  d.st = 'bubble'; d.t = 0; G.stars += d.k.pts; hero.happy = 0.9;
+  d.st = 'fish'; d.t = 0; d.vy = -330; d.vx = d.dir * 70; G.stars += d.k.pts; hero.happy = 0.9;
   if (d.target) d.target.by = null;
   if (d.melon) { d.melon.st = 'fall'; d.melon.vy = -150; d.melon = null; G.saved++; sfx.save(); say(d.x, d.y + 45, 'Melon saved!', '#b6ff8a', 30); }
   burst(d.x, d.y, d.kind === 'boss' ? 70 : 24, w.cols, d.kind === 'boss' ? 600 : 330);
@@ -480,13 +485,29 @@ function drawMelon(m) {
   x.restore();
 }
 
+// Hit dinos turn into fish, flop through the air and splash down.
+function drawFish(d) {
+  const k = d.k, pop = Math.min(1, 0.3 + d.t * 5), q = d.r / 34 * pop, wag = Math.sin(d.t * 22);
+  x.save(); x.translate(d.x, d.y); x.scale(d.dir * q, q); x.rotate(clamp(d.vy / 700, -0.6, 0.9) + wag * 0.14);
+  x.beginPath(); x.moveTo(-30, 0); x.quadraticCurveTo(-48, -10, -62, -26 + wag * 9); x.quadraticCurveTo(-54, 0, -62, 26 + wag * 9); x.quadraticCurveTo(-48, 10, -30, 0); x.closePath(); fill(k.dark); line(INK, 3);
+  x.beginPath(); x.moveTo(-18, -20); x.quadraticCurveTo(-6, -46, 18, -38); x.lineTo(16, -20); x.closePath(); fill(k.dark); line(INK, 3);
+  ell(0, 0, 40, 26); fill(k.col); x.save(); x.clip();
+  ell(4, 20, 38, 15); fill(k.belly);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { x.beginPath(); x.arc(-20 + i * 11, -9 + j * 11, 6, -1.2, 1.2); line(k.dark, 2.5); }
+  x.restore(); ell(0, 0, 40, 26); line(INK, 3);
+  x.beginPath(); x.moveTo(0, 5); x.quadraticCurveTo(-16, 10, -14, 22 + wag * 4); x.quadraticCurveTo(0, 20, 6, 10); x.closePath(); fill(k.dark); line(INK, 2.5);
+  ell(23, -7, 8.5, 9.5); fill('#fff'); line(INK, 2.5); ell(25, -6, 4, 5); fill(INK); ell(26.5, -8.5, 1.6, 1.6); fill('#fff');
+  ell(39, 6, 4, 5.5 + wag * 1.5); fill('#ff8fa3'); line(INK, 2.5);
+  if (d.kind === 'boss') { x.beginPath(); x.moveTo(4, -23); x.lineTo(0, -46); x.lineTo(11, -34); x.lineTo(19, -49); x.lineTo(25, -33); x.lineTo(36, -42); x.lineTo(30, -18); x.closePath(); fill('#ffd23f'); line('#c98a00', 3); }
+  x.restore();
+}
 function drawDino(d) {
-  const k = d.k, r = d.r, bub = d.st === 'bubble', wet = 1 - Math.max(0, d.hp) / d.max;
+  if (d.st === 'fish') return drawFish(d);
+  const k = d.k, r = d.r, wet = 1 - Math.max(0, d.hp) / d.max;
   x.save(); x.translate(d.x, d.y);
-  if (bub) x.rotate(Math.sin(d.t * 5) * 0.15);
   if (d.hit > 0) x.translate(rnd(-3, 3), rnd(-3, 3));
   x.scale(d.dir * r / 40, r / 40);
-  const speed = d.kind === 'boss' ? 5 : d.kind === 'big' ? 7 : 11, f = Math.sin(d.t * speed) * (bub ? 0.25 : 1);
+  const speed = d.kind === 'boss' ? 5 : d.kind === 'big' ? 7 : 11, f = Math.sin(d.t * speed);
   const wing = (back) => {
     const o = back ? 8 : -6, tip = -44 * f - 12;
     x.beginPath(); x.moveTo(o + 14, -6);
@@ -509,18 +530,14 @@ function drawDino(d) {
   x.beginPath(); x.moveTo(38, -30); x.quadraticCurveTo(62, -20, 80, -10); x.lineTo(40, -9); x.closePath(); fill('#ffb454'); line('#a8601a', 2.5);
   ell(32, -20, 16, 15); fill(k.col); line(k.dark, 3);
   ell(35, -25, 7.5, 8.5); fill('#fff'); line(k.dark, 2);
-  if (bub) { x.beginPath(); x.arc(36, -23, 4, Math.PI, TAU); line('#222', 3); }
-  else { ell(38, -24, 3.6, 4.6); fill('#222'); ell(39, -26, 1.3, 1.3); fill('#fff'); }
+  ell(38, -24, 3.6, 4.6); fill('#222'); ell(39, -26, 1.3, 1.3); fill('#fff');
   ell(27, -13, 4, 2.6); fill('rgba(255,90,120,.45)');
   if (d.kind === 'boss') { x.beginPath(); x.moveTo(18, -34); x.lineTo(15, -56); x.lineTo(25, -45); x.lineTo(33, -60); x.lineTo(39, -45); x.lineTo(50, -54); x.lineTo(44, -32); x.closePath(); fill('#ffd23f'); line('#c98a00', 3); }
   wing(false);
   // the wetter they are, the more they drip
   for (let i = 0; i < Math.ceil(wet * 7); i++) { const dy = (d.t * 45 + i * 13) % 34; ell(-24 + i * 9, 6 + dy, 3, 4.5); fill(d.goo || '#7fd6ff'); }
   x.restore();
-  if (bub) {
-    ell(d.x, d.y, r * 2.05, r * 2.05); fill('rgba(170,230,255,.28)'); line('rgba(255,255,255,.85)', 4);
-    x.beginPath(); x.arc(d.x, d.y, r * 1.75, Math.PI * 1.1, Math.PI * 1.4); line('rgba(255,255,255,.9)', 7);
-  } else if (wet > 0 && d.kind !== 'boss') {
+  if (wet > 0 && d.kind !== 'boss') {
     const w = r * 1.8; x.fillStyle = 'rgba(20,54,92,.5)'; x.fillRect(d.x - w / 2, d.y - r * 1.75, w, 9);
     x.fillStyle = '#4fc3ff'; x.fillRect(d.x - w / 2, d.y - r * 1.75, w * wet, 9);
   }
@@ -677,7 +694,7 @@ function toggleFull() {
 function drawHUD() {
   star(46, 44, 26); text(G.stars, 82, 47, 42, '#fff', 'left');
   text(`Wave ${G.wave}` + (G.wave <= LAST_WAVE ? ` of ${LAST_WAVE}` : ''), W / 2, 40, 32);
-  const boss = G.dinos.find(d => d.kind === 'boss' && d.st !== 'bubble');
+  const boss = G.dinos.find(d => d.kind === 'boss' && d.st !== 'fish');
   if (boss) {
     x.beginPath(); x.roundRect(W / 2 - 220, 70, 440, 24, 12); fill('rgba(20,54,92,.6)');
     x.beginPath(); x.roundRect(W / 2 - 216, 74, Math.max(8, 432 * (1 - boss.hp / boss.max)), 16, 8); fill('#4fc3ff');
@@ -715,7 +732,7 @@ function draw(dt) {
   }
   G.melons.filter(m => m.st !== 'held').forEach(drawMelon);
   G.balloons.forEach(drawBalloon);
-  for (const d of G.dinos) { if (d.melon) drawMelon(d.melon); drawDino(d); if (d.net > 0 && d.st !== 'bubble') drawTangle(d); }
+  for (const d of G.dinos) { if (d.melon) drawMelon(d.melon); drawDino(d); if (d.net > 0 && d.st !== 'fish') drawTangle(d); }
   if (G.shield > 0) { x.globalAlpha = Math.min(1, G.shield); for (const bx of [G.melons.length === 5 ? 270 : 210, 1070]) { x.beginPath(); x.ellipse(bx, GROUND + 62, bx === 270 ? 190 : 155, 120 + Math.sin(G.t * 6) * 4, 0, Math.PI, TAU); x.closePath(); fill('rgba(255,170,220,.35)'); line('#fff', 5); } x.globalAlpha = 1; }
   if (G.rain > 0) { x.globalAlpha = Math.min(1, G.rain * 2); for (let i = 0; i < 9; i++) { ell(i * 160, 4 + Math.sin(G.t * 3 + i) * 5, 115, 44); fill('#8fa9c4'); } x.globalAlpha = 1; }
   for (const b of G.blooms) { x.globalAlpha = 1 - b.t * 2; flower(b.x, b.y, b.R * (0.35 + b.t * 1.3), b.col, b.t); x.globalAlpha = 1; }
