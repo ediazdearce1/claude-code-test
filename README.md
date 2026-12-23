@@ -16,21 +16,23 @@ python3 hello.py
 - Make an intentional bug and ask Claude Code to find and fix it
 - Ask it to make a commit describing your change
 
-## Splash Squad (game)
+## Picnic Panic (game)
 
-Open `splash-squad/index.html` in any modern browser. One file, no install, works offline.
+Open `picnic-panic/index.html` in any modern browser. One file, no install, works offline.
 
-Five original pups protect the picnic from watermelon-stealing pterodactyls. Switch any time:
+Six original pups protect the picnic from watermelon-stealing pterodactyls. Switch any time:
 
 1. Domino: water cannons, fast spray
 2. Waffles: pancakes that bounce from dino to dino
 3. Comet: shooting stars that chase the dinos
 4. Clover: flower bombs that hit everyone nearby
 5. Fizz: giant bubbles that float through several dinos
+6. Skipper: nets that tangle dinos and make them drop the melon
 
 - Mouse or touch: point and hold to spray
 - Space: hold to spray with automatic aim (best for little kids)
 - Arrow keys or A/D: move
-- 1 to 5, or tap a portrait: switch pups
+- 1 to 6, or tap a portrait: switch pups
+- E, up arrow, or the star button: use the pup's gadget (recharges in 12 seconds)
 - P or Esc: pause, M: sound, F: full screen
 - Little Pup mode cannot be lost. Big Pup mode ends if every melon is stolen.
